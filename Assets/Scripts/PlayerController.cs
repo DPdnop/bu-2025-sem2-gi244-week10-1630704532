@@ -13,7 +13,9 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody rb;
     private InputAction jumpAction;
-    private bool isOnGround = true;
+
+    private int jumpCount;
+    public int maxJumps = 2;
 
     private Animator playerAnim;
     private AudioSource playerAudio;
@@ -27,23 +29,26 @@ public class PlayerController : MonoBehaviour
         playerAudio = GetComponent<AudioSource>();
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        Physics.gravity *= gravityModifier;
+        Physics.gravity = new Vector3(0, -9.81f * gravityModifier, 0);
 
         jumpAction = InputSystem.actions.FindAction("Jump");
+        jumpAction.Enable();
 
+        jumpCount = 0;
         gameOver = false;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (jumpAction.triggered && isOnGround && !gameOver)
+        if (jumpAction.WasPressedThisFrame() && jumpCount < maxJumps && !gameOver)
         {
-            rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
-            isOnGround = false;
+            rb.velocity = new Vector3(rb.velocity.x, 0, rb.velocity.z); // ÃÕà«çµáÃ§µ¡
+            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+
+            jumpCount++;
+
             playerAnim.SetTrigger("Jump_trig");
             dirtParticle.Stop();
             playerAudio.PlayOneShot(jumpSfx);
@@ -54,19 +59,20 @@ public class PlayerController : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("Ground"))
         {
-            isOnGround = true;
+            jumpCount = 0; // ÃÕà«çµàÁ×èÍáµÐ¾×é¹
             dirtParticle.Play();
         }
         else if (collision.gameObject.CompareTag("Obstacle"))
         {
             Debug.Log("Game Over!");
             gameOver = true;
+
             playerAnim.SetBool("Death_b", true);
             playerAnim.SetInteger("DeathType_int", 1);
+
             explosionParticle.Play();
             dirtParticle.Stop();
             playerAudio.PlayOneShot(crashSfx);
         }
     }
-
 }
